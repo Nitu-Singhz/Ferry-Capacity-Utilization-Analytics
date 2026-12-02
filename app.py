@@ -32,7 +32,7 @@ st.info(
 
 @st.cache_data
 def load_data():
-    data = pd.read_csv("ferry_analysis_data.csv")
+    data = pd.read_csv("ferry_analysis_data.csv.gz", compression="gzip")
     data["Timestamp"] = pd.to_datetime(data["Timestamp"])
     data = data.sort_values("Timestamp").reset_index(drop=True)
     return data
