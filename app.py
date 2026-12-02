@@ -191,58 +191,46 @@ st.caption(
 
 st.divider()
 
+
 # ==========================================
 # 7. CAPACITY ACTIVITY TIMELINE
 # ==========================================
 
-st.subheader("Capacity Utilization Proxy Timeline")
+st.subheader("Normalized Redemption Activity Timeline")
 
 timeline_df = filtered_df.set_index("Timestamp").sort_index()
 
-if granularity == "15 Minutes":
-    timeline = timeline_df.copy()
-    timeline["Activity_Value"] = (
-        timeline["Normalized_Redemption_Index"]
-    )
-    timeline["Activity_Label"] = "15-minute"
+# Select the aggregation frequency
+frequency_map = {
+    "15 Minutes": "15min",
+    "Hourly": "h",
+    "Daily": "D"
+}
 
-elif granularity == "Hourly":
-    timeline = timeline_df.resample("h").agg(
-        Redemption=("Redemption Count", "sum"),
-        Activity=("Total_Activity_Load", "sum"),
-        Recorded_Intervals=("Total_Activity_Load", "count")
-    )
+selected_frequency = frequency_map[granularity]
 
-    timeline["Activity_Value"] = (
-        timeline["Redemption"] /
-        global_redemption_reference * 100
-    ).clip(upper=100)
+# Aggregate redemption activity and count observed records
+timeline = timeline_df.resample(selected_frequency).agg(
+    Redemption=("Redemption Count", "sum"),
+    Recorded_Intervals=("Redemption Count", "count")
+)
 
-    timeline = timeline[
-        timeline["Recorded_Intervals"] > 0
-    ]
+# Exclude periods with no recorded observations
+timeline = timeline[
+    timeline["Recorded_Intervals"] > 0
+].copy()
 
-    timeline["Activity_Label"] = "Hourly"
+# Calculate average redemption activity per observed record
+timeline["Average_Redemption"] = (
+    timeline["Redemption"] /
+    timeline["Recorded_Intervals"]
+)
 
-else:
-    timeline = timeline_df.resample("D").agg(
-        Redemption=("Redemption Count", "sum"),
-        Activity=("Total_Activity_Load", "sum"),
-        Recorded_Intervals=("Total_Activity_Load", "count")
-    )
-
-    timeline["Activity_Value"] = (
-        timeline["Redemption"] /
-        (global_redemption_reference *
-         timeline["Recorded_Intervals"].replace(0, np.nan))
-        * 100
-    ).clip(upper=100)
-
-    timeline = timeline[
-        timeline["Recorded_Intervals"] > 0
-    ]
-
-    timeline["Activity_Label"] = "Daily"
+# Normalize using the global 99th percentile reference
+timeline["Activity_Value"] = (
+    timeline["Average_Redemption"] /
+    global_redemption_reference * 100
+).clip(upper=100)
 
 timeline = timeline.reset_index()
 
@@ -258,11 +246,17 @@ fig_timeline = px.line(
 )
 
 fig_timeline.update_layout(
-    hovermode="x unified"
+    hovermode="x unified",
+    xaxis_title="Date and Time",
+    yaxis_title="Normalized Redemption Activity (%)"
 )
 
 st.plotly_chart(fig_timeline, use_container_width=True)
 
+st.caption(
+    "Activity is normalized using average redemption activity "
+    "per observed record. Missing intervals are not treated as zero."
+)
 # ==========================================
 # 8. MONTHLY ACTIVITY TREND
 # ==========================================
