@@ -507,3 +507,29 @@ with st.expander("View Filtered Data"):
 st.caption(
     "Ferry Capacity Utilization & Operational Efficiency Analytics System"
 )
+
+# ==========================================
+# 16. DASHBOARD FOOTER
+# ==========================================
+
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align: center; padding: 15px 0 5px 0;">
+        <h4>Ferry Capacity Utilization & Operational Efficiency Analytics</h4>
+        <p style="font-size: 13px; color: gray;">
+            Toronto Island Ferry Ticket Activity Analysis | 2015–2025
+        </p>
+        <p style="font-size: 12px; color: gray;">
+            Developed as part of the Unified Mentor Data Analytics Internship
+        </p>
+        <p style="font-size: 11px; color: gray;">
+            Analytical indicators represent ticket activity proxies,
+            not actual vessel capacity or confirmed passenger congestion.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
